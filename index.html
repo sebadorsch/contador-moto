@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuenta regresiva: salida en moto</title>
-<meta name="claude:search" content="Contador regresivo que muestra los días, horas, minutos y segundos que faltan para una fecha de salida, con una moto que avanza por una barra de progreso, un mensaje que cambia según el tiempo restante, el clima del destino, enlaces a la ruta y al calendario, y una checklist editable de equipaje. Fondo con foto de motos en una ruta de montaña. Al llegar a cero lanza confeti. También conocido como countdown o cuenta atrás para un viaje.">
+<meta name="claude:search" content="Contador regresivo que muestra los días, horas, minutos y segundos que faltan para una fecha de salida, con una moto que avanza por una barra de progreso, un mensaje que cambia según el tiempo restante, enlaces a la ruta y al calendario, y una checklist editable de equipaje. Fondo con foto de motos en una ruta de montaña. Al llegar a cero lanza confeti. También conocido como countdown o cuenta atrás para un viaje.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
@@ -149,17 +149,6 @@
   }
   .panel h2 small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); font-weight: 400; }
 
-  /* Clima */
-  .wnow { font-size: 18px; margin: 4px 0 14px; }
-  .wnow b { font-family: "Barlow Condensed", sans-serif; font-size: 34px; color: var(--accent); margin-right: 6px; }
-  .wdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-  .wday { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; font-size: 14px; }
-  .wday .dn { color: var(--muted); text-transform: capitalize; font-size: 13px; }
-  .wday .ic { font-size: 26px; margin: 4px 0; }
-  .wday .tt { font-weight: 500; }
-  .wday .rr { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .wnote { color: var(--muted); font-size: 14px; margin-top: 4px; }
-
   /* Checklist */
   ul { list-style: none; padding: 0; }
   li {
@@ -221,13 +210,6 @@
     <a class="btn" id="cal" target="_blank" rel="noopener">Agregar al calendario</a>
     <button class="btn" id="party" type="button">🎉 Festejar</button>
   </div>
-
-  <section class="panel" id="weather" aria-labelledby="wt" hidden>
-    <h2 id="wt">Clima en Catamarca <small>San Fernando del Valle</small></h2>
-    <p class="wnow" id="wnow"></p>
-    <div class="wdays" id="wdays"></div>
-    <p class="wnote" id="wnote"></p>
-  </section>
 
   <section class="panel" aria-labelledby="lt">
     <h2 id="lt">Antes de salir <small id="count"></small></h2>
@@ -360,72 +342,6 @@
     dates: "20270129T180000/20270130T000000",
     details: "Arranca el viaje. Revisá la checklist antes de salir."
   });
-
-  // ---- Clima (Open-Meteo, sin clave). Pronóstico disponible 16 días hacia adelante. ----
-  const TRIP_START = "2027-01-29";
-  const TRIP_DAYS = 5;
-  const wmo = code => {
-    if (code === 0) return ["☀️", "Despejado"];
-    if (code <= 2) return ["🌤️", "Poco nublado"];
-    if (code === 3) return ["☁️", "Nublado"];
-    if (code <= 48) return ["🌫️", "Niebla"];
-    if (code <= 57) return ["🌦️", "Llovizna"];
-    if (code <= 67) return ["🌧️", "Lluvia"];
-    if (code <= 77) return ["🌨️", "Nieve"];
-    if (code <= 82) return ["🌧️", "Chubascos"];
-    if (code <= 86) return ["🌨️", "Nevadas"];
-    return ["⛈️", "Tormenta"];
-  };
-
-  async function loadWeather() {
-    try {
-      const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
-        latitude: "-28.4696", longitude: "-65.7852",
-        current: "temperature_2m,weather_code",
-        daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
-        timezone: "America/Argentina/Catamarca", forecast_days: "16"
-      });
-      const res = await fetch(url);
-      if (!res.ok) throw new Error(res.status);
-      const w = await res.json();
-
-      const [ic, txt] = wmo(w.current.weather_code);
-      $("wnow").replaceChildren();
-      const b = document.createElement("b");
-      b.textContent = Math.round(w.current.temperature_2m) + "°";
-      $("wnow").append(b, ic + " " + txt + " ahora");
-
-      const d = w.daily;
-      const idx = d.time.map((t, i) => i).filter(i => d.time[i] >= TRIP_START).slice(0, TRIP_DAYS);
-      $("wdays").replaceChildren();
-      if (idx.length) {
-        idx.forEach(i => {
-          const [dic] = wmo(d.weather_code[i]);
-          const date = new Date(d.time[i] + "T12:00:00");
-          const card = document.createElement("div");
-          card.className = "wday";
-          const dn = document.createElement("div"); dn.className = "dn";
-          dn.textContent = date.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
-          const icon = document.createElement("div"); icon.className = "ic"; icon.textContent = dic;
-          const tt = document.createElement("div"); tt.className = "tt";
-          tt.textContent = Math.round(d.temperature_2m_min[i]) + "° / " + Math.round(d.temperature_2m_max[i]) + "°";
-          const rr = document.createElement("div"); rr.className = "rr";
-          rr.textContent = "Lluvia " + (d.precipitation_probability_max[i] ?? 0) + "%";
-          card.append(dn, icon, tt, rr);
-          $("wdays").append(card);
-        });
-        $("wnote").textContent = "Pronóstico de los primeros días del viaje.";
-      } else {
-        const first = new Date(2027, 0, 29 - 15);
-        $("wnote").textContent = "El pronóstico del viaje aparece desde el " +
-          first.toLocaleDateString("es-AR", { day: "numeric", month: "long" }) + ".";
-      }
-      $("weather").hidden = false;
-    } catch {
-      $("weather").hidden = true; // sin clima, la página sigue igual
-    }
-  }
-  loadWeather();
 
   // ---- Checklist (queda en este navegador) ----
   const KEY = "moto-checklist-v1";
