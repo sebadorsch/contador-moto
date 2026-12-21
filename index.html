@@ -4,17 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuenta regresiva: salida en moto</title>
-<meta name="claude:search" content="Contador regresivo que muestra los días, horas, minutos y segundos que faltan para una fecha de salida, con un mensaje que cambia según el tiempo restante, enlaces a la ruta del mapa y para agregar el evento al calendario, y una checklist editable de equipaje y revisión de la moto. Fondo oscuro de asfalto con números grandes en ámbar. También conocido como countdown o cuenta atrás para un viaje.">
+<meta name="claude:search" content="Contador regresivo que muestra los días, horas, minutos y segundos que faltan para una fecha de salida, con una moto que avanza por una barra de progreso, un mensaje que cambia según el tiempo restante, el clima del destino, enlaces a la ruta y al calendario, y una checklist editable de equipaje. Fondo con foto de motos en una ruta de montaña. Al llegar a cero lanza confeti. También conocido como countdown o cuenta atrás para un viaje.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #111214;
-    --panel: #1a1c1f;
+    --panel: rgba(26, 28, 31, .92);
     --line: #2a2d31;
     --fg: #f2efe9;
-    --muted: #8a8780;
+    --muted: #a09d96;
     --accent: #ffb020;
   }
   * { box-sizing: border-box; margin: 0; }
@@ -25,6 +25,14 @@
     padding: clamp(20px, 5vw, 48px) 20px 64px;
     overflow-x: hidden;
   }
+  /* Foto de fondo con velo oscuro para que se lea el texto */
+  body::before {
+    content: "";
+    position: fixed; inset: 0; z-index: -1;
+    background:
+      linear-gradient(180deg, rgba(17,18,20,.42) 0%, rgba(17,18,20,.7) 45%, rgba(17,18,20,.94) 100%),
+      url("hero.jpg") center 30% / cover no-repeat;
+  }
   main { width: 100%; max-width: 980px; margin: 0 auto; text-align: center; }
   .kicker {
     font-family: "Barlow Condensed", sans-serif;
@@ -33,6 +41,7 @@
     text-transform: uppercase;
     color: var(--muted);
     font-size: clamp(14px, 2.4vw, 20px);
+    text-shadow: 0 1px 8px rgba(0,0,0,.6);
   }
   h1 {
     font-family: "Barlow Condensed", sans-serif;
@@ -40,6 +49,7 @@
     font-size: clamp(30px, 6vw, 56px);
     line-height: 1.05;
     margin: 10px 0 clamp(28px, 6vw, 56px);
+    text-shadow: 0 2px 14px rgba(0,0,0,.6);
   }
   .grid {
     display: grid;
@@ -53,6 +63,7 @@
     font-size: clamp(56px, 16vw, 168px);
     line-height: .95;
     font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 20px rgba(0,0,0,.55);
   }
   .cell:first-child .num { color: var(--accent); }
   .lbl {
@@ -62,38 +73,67 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  .road {
-    height: 4px;
-    margin: clamp(32px, 7vw, 56px) auto 18px;
+
+  /* Recorrido: la moto avanza hacia Catamarca */
+  .trip {
+    --p: 0;
+    position: relative;
     max-width: 640px;
-    background: repeating-linear-gradient(90deg, var(--accent) 0 28px, transparent 28px 52px);
-    background-size: 52px 4px;
-    animation: ride 1.2s linear infinite;
-    opacity: .85;
+    margin: clamp(32px, 7vw, 56px) auto 14px;
+    height: 56px;
   }
-  @keyframes ride { to { background-position: -52px 0; } }
+  .trip .line, .trip .done {
+    position: absolute; top: 34px; height: 4px; left: 18px; border-radius: 2px;
+  }
+  .trip .line {
+    right: 18px;
+    background: repeating-linear-gradient(90deg, rgba(242,239,233,.45) 0 14px, transparent 14px 26px);
+  }
+  .trip .done { width: calc((100% - 36px) * var(--p)); background: var(--accent); }
+  .trip .moto {
+    position: absolute; top: 0; font-size: 34px; line-height: 1;
+    left: calc(18px + (100% - 36px) * var(--p));
+    transform: translateX(-50%) scaleX(-1);
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,.6));
+  }
+  .trip .end {
+    position: absolute; right: 18px; top: 24px; width: 14px; height: 14px; margin-right: -7px;
+    border-radius: 50%; background: var(--bg); border: 3px solid var(--accent);
+  }
+  .trip-labels {
+    display: flex; justify-content: space-between;
+    max-width: 640px; margin: 0 auto 22px; padding: 0 4px;
+    font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+  }
+  @media (prefers-reduced-motion: no-preference) { .trip .moto { transition: left 1s linear; } .trip .done { transition: width 1s linear; } }
+
   .msg {
     font-size: clamp(18px, 3vw, 26px);
     font-weight: 500;
     min-height: 1.4em;
+    text-shadow: 0 1px 10px rgba(0,0,0,.6);
   }
   .when { color: var(--muted); font-size: clamp(14px, 2.2vw, 18px); margin-top: 8px; }
   .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 20px; }
-  .cal {
+  .btn {
     display: inline-block;
     padding: 10px 18px;
     border: 1px solid var(--accent);
     border-radius: 999px;
+    background: rgba(17,18,20,.5);
     color: var(--accent);
     text-decoration: none;
+    font: inherit;
     font-weight: 500;
     font-size: 15px;
+    cursor: pointer;
     transition: background .15s, color .15s;
   }
-  .cal:hover, .cal:focus-visible { background: var(--accent); color: #111214; outline: none; }
+  .btn:hover, .btn:focus-visible { background: var(--accent); color: #111214; outline: none; }
+  #party { display: none; }
 
-  section.list {
-    margin: clamp(40px, 8vw, 72px) auto 0;
+  section.panel {
+    margin: clamp(32px, 6vw, 56px) auto 0;
     max-width: 560px;
     text-align: left;
     background: var(--panel);
@@ -101,13 +141,26 @@
     border-radius: 14px;
     padding: 22px clamp(16px, 4vw, 28px) 18px;
   }
-  .list h2 {
+  .panel h2 {
     font-family: "Barlow Condensed", sans-serif;
     font-size: 26px;
-    display: flex; justify-content: space-between; align-items: baseline;
+    display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
     margin-bottom: 8px;
   }
-  .list h2 small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); font-weight: 400; }
+  .panel h2 small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); font-weight: 400; }
+
+  /* Clima */
+  .wnow { font-size: 18px; margin: 4px 0 14px; }
+  .wnow b { font-family: "Barlow Condensed", sans-serif; font-size: 34px; color: var(--accent); margin-right: 6px; }
+  .wdays { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+  .wday { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; text-align: center; font-size: 14px; }
+  .wday .dn { color: var(--muted); text-transform: capitalize; font-size: 13px; }
+  .wday .ic { font-size: 26px; margin: 4px 0; }
+  .wday .tt { font-weight: 500; }
+  .wday .rr { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .wnote { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  /* Checklist */
   ul { list-style: none; padding: 0; }
   li {
     display: flex; align-items: center; gap: 12px;
@@ -136,13 +189,15 @@
     padding: 0 16px; font: inherit; font-weight: 500; cursor: pointer;
   }
 
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10; }
+
   .go .num { color: var(--accent); }
   .go .grid, .go #cal { display: none; }
-  .go .road { animation-duration: .4s; }
-  @media (prefers-reduced-motion: reduce) { .road { animation: none; } }
+  .go #party { display: inline-block; }
 </style>
 </head>
 <body>
+<canvas id="confetti" aria-hidden="true"></canvas>
 <main id="app">
   <p class="kicker" id="kicker">Faltan para salir</p>
   <h1 id="title">Rumbo a Catamarca en moto</h1>
@@ -152,15 +207,29 @@
     <div class="cell"><span class="num" id="m">--</span><span class="lbl">minutos</span></div>
     <div class="cell"><span class="num" id="s">--</span><span class="lbl">segundos</span></div>
   </div>
-  <div class="road" aria-hidden="true"></div>
+
+  <div class="trip" id="trip" role="img" aria-label="Progreso de la cuenta regresiva">
+    <div class="line"></div><div class="done"></div><div class="end"></div>
+    <div class="moto" aria-hidden="true">🏍️</div>
+  </div>
+  <div class="trip-labels"><span>Hoy</span><span id="pct"></span><span>Catamarca</span></div>
+
   <p class="msg" id="msg"></p>
   <p class="when">Salida: viernes 29 de enero de 2027, 18:00 hs</p>
   <div class="actions">
-    <a class="cal" href="https://maps.app.goo.gl/AtMng5tphaS3nXto6" target="_blank" rel="noopener">Ver ruta en el mapa</a>
-    <a class="cal" id="cal" target="_blank" rel="noopener">Agregar al calendario</a>
+    <a class="btn" href="https://maps.app.goo.gl/AtMng5tphaS3nXto6" target="_blank" rel="noopener">Ver ruta en el mapa</a>
+    <a class="btn" id="cal" target="_blank" rel="noopener">Agregar al calendario</a>
+    <button class="btn" id="party" type="button">🎉 Festejar</button>
   </div>
 
-  <section class="list" aria-labelledby="lt">
+  <section class="panel" id="weather" aria-labelledby="wt" hidden>
+    <h2 id="wt">Clima en Catamarca <small>San Fernando del Valle</small></h2>
+    <p class="wnow" id="wnow"></p>
+    <div class="wdays" id="wdays"></div>
+    <p class="wnote" id="wnote"></p>
+  </section>
+
+  <section class="panel" aria-labelledby="lt">
     <h2 id="lt">Antes de salir <small id="count"></small></h2>
     <ul id="items"></ul>
     <form id="add" autocomplete="off">
@@ -171,10 +240,13 @@
 </main>
 
 <script>
-  // ---- Contador (hora local del dispositivo) ----
-  const target = new Date(2027, 0, 29, 18, 0, 0);
   const $ = id => document.getElementById(id);
   const pad = n => String(n).padStart(2, "0");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---- Contador (hora local del dispositivo) ----
+  const target = new Date(2027, 0, 29, 18, 0, 0);
+  const startOfCount = new Date(2026, 11, 21, 0, 0, 0); // desde cuando avanza la moto
 
   // Mensaje según los días que faltan: el primer tramo cuyo tope alcanza.
   const messages = [
@@ -186,17 +258,27 @@
     [30, "Menos de un mes. Es buen momento para el service."],
     [Infinity, "Todavía hay tiempo: armá la lista y revisá la moto."]
   ];
-  function messageFor(days) {
-    return messages.find(([max]) => days <= max)[1];
-  }
+  const messageFor = days => messages.find(([max]) => days <= max)[1];
 
+  let firstTick = true;
   function tick() {
-    const diff = target - new Date();
+    const now = new Date();
+    const diff = target - now;
+    const live = !firstTick;
+    firstTick = false;
+
+    const p = Math.min(1, Math.max(0, (now - startOfCount) / (target - startOfCount)));
+    $("trip").style.setProperty("--p", p.toFixed(5));
+    $("pct").textContent = Math.floor(p * 100) + "% del camino";
+
     if (diff <= 0) {
+      $("trip").style.setProperty("--p", 1);
+      $("pct").textContent = "¡Llegamos al kilómetro cero!";
       document.body.classList.add("go");
       $("kicker").textContent = "Llegó el día";
       $("title").textContent = "¡Salieron! Buen viaje 🏍️";
       $("msg").textContent = "";
+      if (live && !reduceMotion) confetti();
       return false;
     }
     const s = Math.floor(diff / 1000);
@@ -212,6 +294,64 @@
     const id = setInterval(() => { if (!tick()) clearInterval(id); }, 1000);
   }
 
+  // ---- Confeti (sin librerías) y bocinazo ----
+  let confettiRunning = false;
+  function confetti() {
+    if (confettiRunning) return;
+    const cv = $("confetti"), ctx = cv.getContext("2d");
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = innerWidth * dpr; cv.height = innerHeight * dpr;
+    ctx.scale(dpr, dpr);
+    const colors = ["#ffb020", "#f2efe9", "#e5484d", "#3b82f6", "#34c759"];
+    const parts = Array.from({ length: 160 }, () => ({
+      x: innerWidth / 2 + (Math.random() - .5) * 200,
+      y: innerHeight * .6,
+      vx: (Math.random() - .5) * 16,
+      vy: -Math.random() * 16 - 6,
+      w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+      r: Math.random() * Math.PI, vr: (Math.random() - .5) * .4,
+      c: colors[Math.floor(Math.random() * colors.length)]
+    }));
+    confettiRunning = true;
+    const t0 = performance.now();
+    (function frame(t) {
+      const el = t - t0;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+      for (const q of parts) {
+        q.vy += .35; q.vx *= .99; q.x += q.vx; q.y += q.vy; q.r += q.vr;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, (4200 - el) / 800));
+        ctx.translate(q.x, q.y); ctx.rotate(q.r);
+        ctx.fillStyle = q.c; ctx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h);
+        ctx.restore();
+      }
+      if (el < 4200) requestAnimationFrame(frame);
+      else { ctx.clearRect(0, 0, innerWidth, innerHeight); confettiRunning = false; }
+    })(t0);
+  }
+
+  // El audio solo puede arrancar desde un clic, por eso va en el botón.
+  function honk() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [0, .3].forEach(delay => {
+        const start = ctx.currentTime + delay;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, start);
+        g.gain.linearRampToValueAtTime(.18, start + .02);
+        g.gain.linearRampToValueAtTime(0, start + .22);
+        g.connect(ctx.destination);
+        [392, 466].forEach(f => {
+          const o = ctx.createOscillator();
+          o.type = "sawtooth"; o.frequency.value = f;
+          o.connect(g); o.start(start); o.stop(start + .24);
+        });
+      });
+      setTimeout(() => ctx.close(), 900);
+    } catch {}
+  }
+  $("party").addEventListener("click", () => { honk(); if (!reduceMotion) confetti(); });
+
   // ---- Enlace a Google Calendar (sin zona: usa la del calendario de quien lo abre) ----
   $("cal").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
     action: "TEMPLATE",
@@ -220,6 +360,72 @@
     dates: "20270129T180000/20270130T000000",
     details: "Arranca el viaje. Revisá la checklist antes de salir."
   });
+
+  // ---- Clima (Open-Meteo, sin clave). Pronóstico disponible 16 días hacia adelante. ----
+  const TRIP_START = "2027-01-29";
+  const TRIP_DAYS = 5;
+  const wmo = code => {
+    if (code === 0) return ["☀️", "Despejado"];
+    if (code <= 2) return ["🌤️", "Poco nublado"];
+    if (code === 3) return ["☁️", "Nublado"];
+    if (code <= 48) return ["🌫️", "Niebla"];
+    if (code <= 57) return ["🌦️", "Llovizna"];
+    if (code <= 67) return ["🌧️", "Lluvia"];
+    if (code <= 77) return ["🌨️", "Nieve"];
+    if (code <= 82) return ["🌧️", "Chubascos"];
+    if (code <= 86) return ["🌨️", "Nevadas"];
+    return ["⛈️", "Tormenta"];
+  };
+
+  async function loadWeather() {
+    try {
+      const url = "https://api.open-meteo.com/v1/forecast?" + new URLSearchParams({
+        latitude: "-28.4696", longitude: "-65.7852",
+        current: "temperature_2m,weather_code",
+        daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+        timezone: "America/Argentina/Catamarca", forecast_days: "16"
+      });
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(res.status);
+      const w = await res.json();
+
+      const [ic, txt] = wmo(w.current.weather_code);
+      $("wnow").replaceChildren();
+      const b = document.createElement("b");
+      b.textContent = Math.round(w.current.temperature_2m) + "°";
+      $("wnow").append(b, ic + " " + txt + " ahora");
+
+      const d = w.daily;
+      const idx = d.time.map((t, i) => i).filter(i => d.time[i] >= TRIP_START).slice(0, TRIP_DAYS);
+      $("wdays").replaceChildren();
+      if (idx.length) {
+        idx.forEach(i => {
+          const [dic] = wmo(d.weather_code[i]);
+          const date = new Date(d.time[i] + "T12:00:00");
+          const card = document.createElement("div");
+          card.className = "wday";
+          const dn = document.createElement("div"); dn.className = "dn";
+          dn.textContent = date.toLocaleDateString("es-AR", { weekday: "short", day: "numeric", month: "short" });
+          const icon = document.createElement("div"); icon.className = "ic"; icon.textContent = dic;
+          const tt = document.createElement("div"); tt.className = "tt";
+          tt.textContent = Math.round(d.temperature_2m_min[i]) + "° / " + Math.round(d.temperature_2m_max[i]) + "°";
+          const rr = document.createElement("div"); rr.className = "rr";
+          rr.textContent = "Lluvia " + (d.precipitation_probability_max[i] ?? 0) + "%";
+          card.append(dn, icon, tt, rr);
+          $("wdays").append(card);
+        });
+        $("wnote").textContent = "Pronóstico de los primeros días del viaje.";
+      } else {
+        const first = new Date(2027, 0, 29 - 15);
+        $("wnote").textContent = "El pronóstico del viaje aparece desde el " +
+          first.toLocaleDateString("es-AR", { day: "numeric", month: "long" }) + ".";
+      }
+      $("weather").hidden = false;
+    } catch {
+      $("weather").hidden = true; // sin clima, la página sigue igual
+    }
+  }
+  loadWeather();
 
   // ---- Checklist (queda en este navegador) ----
   const KEY = "moto-checklist-v1";
