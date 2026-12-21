@@ -33,6 +33,10 @@
       linear-gradient(180deg, rgba(17,18,20,.5) 0%, rgba(17,18,20,.72) 40%, rgba(17,18,20,.4) 100%),
       url("hero.jpg") center bottom / cover no-repeat;
   }
+  /* En pantallas anchas la foto vertical se recorta mucho: mostrar a los pilotos y la ruta, no el cartel de abajo */
+  @media (min-aspect-ratio: 1/1) {
+    body::before { background-position: center, center 32%; }
+  }
   main { width: 100%; max-width: 980px; margin: 0 auto; text-align: center; }
   .kicker {
     font-family: "Barlow Condensed", sans-serif;
