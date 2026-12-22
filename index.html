@@ -22,7 +22,7 @@
     background: var(--bg);
     color: var(--fg);
     font-family: "Barlow", system-ui, sans-serif;
-    padding: clamp(20px, 5vw, 48px) 20px 64px;
+    padding: clamp(20px, 5vw, 48px) 20px 84px;
     overflow-x: hidden;
   }
   /* Fondo en tres capas: foto (respaldo), video y velo oscuro para que se lea el texto */
@@ -158,6 +158,20 @@
   /* Etiquetas sobre el video: más claras que --muted para las escenas luminosas */
   .kicker, .lbl, .trip-labels { color: #dedbd4; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 
+  /* Sonido del video de fondo */
+  #sound {
+    position: fixed; z-index: 5;
+    right: calc(16px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom));
+    width: 48px; height: 48px; padding: 0; border-radius: 50%;
+    display: grid; place-items: center;
+    background: rgba(17,18,20,.8);
+  }
+  #sound[hidden] { display: none; }
+  #sound:hover, #sound:focus-visible { background: var(--accent); }
+  #sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #sound .on, #sound[aria-pressed=true] .off { display: none; }
+  #sound[aria-pressed=true] .on { display: inline; }
+
   /* Checklist */
   ul { list-style: none; padding: 0; }
   li {
@@ -230,6 +244,13 @@
     </form>
   </section>
 </main>
+<button class="btn" id="sound" type="button" aria-label="Sonido del video" aria-pressed="false" title="Activar sonido" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M11 5 6 9H3v6h3l5 4z"/>
+    <path class="on" d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>
+    <path class="off" d="m16 9 6 6M22 9l-6 6"/>
+  </svg>
+</button>
 
 <script>
   const $ = id => document.getElementById(id);
@@ -348,9 +369,21 @@
   if (!reduceMotion && !navigator.connection?.saveData) {
     const bg = $("bg");
     bg.muted = true;
-    bg.addEventListener("playing", () => bg.classList.add("on"), { once: true });
+    bg.addEventListener("playing", () => { bg.classList.add("on"); $("sound").hidden = false; }, { once: true });
     bg.src = "fondo.mp4";
     bg.play().catch(() => {});
+
+    // Arranca en silencio (los navegadores lo exigen); el botón lo prende y lo apaga.
+    $("sound").addEventListener("click", () => {
+      bg.muted = !bg.muted;
+      $("sound").setAttribute("aria-pressed", String(!bg.muted));
+      $("sound").title = bg.muted ? "Activar sonido" : "Silenciar";
+      if (bg.paused) bg.play().catch(() => {});
+    });
+    // Que no siga sonando con la pestaña oculta o el celular bloqueado
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) bg.pause(); else bg.play().catch(() => {});
+    });
   }
 
   // ---- Enlace a Google Calendar (sin zona: usa la del calendario de quien lo abre) ----
