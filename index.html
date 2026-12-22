@@ -157,6 +157,35 @@
   }
   .panel h2 small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); font-weight: 400; }
 
+  /* Tráiler */
+  .trailer { max-width: 760px; margin: clamp(32px, 6vw, 56px) auto 0; text-align: left; }
+  .trailer h2 {
+    font-family: "Barlow Condensed", sans-serif;
+    font-size: 26px;
+    margin-bottom: 10px;
+    text-shadow: 0 1px 10px rgba(0,0,0,.6);
+  }
+  .trailer video {
+    display: block; width: 100%; height: auto; aspect-ratio: 7 / 3;
+    background: #000; border: 1px solid var(--line); border-radius: 14px;
+  }
+  .screen { position: relative; }
+  #play {
+    position: absolute; inset: 0; width: 100%;
+    background: none; border: 0; border-radius: 14px; cursor: pointer;
+  }
+  #play::before, #play::after { content: ""; position: absolute; top: 50%; left: 50%; }
+  #play::before {
+    width: 64px; height: 64px; border-radius: 50%; background: var(--accent);
+    transform: translate(-50%, -50%); box-shadow: 0 2px 16px rgba(0,0,0,.5);
+  }
+  #play::after {
+    border-style: solid; border-width: 12px 0 12px 20px;
+    border-color: transparent transparent transparent #111214;
+    transform: translate(-40%, -50%);
+  }
+  #play:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
   /* Checklist */
   ul { list-style: none; padding: 0; }
   li {
@@ -218,6 +247,17 @@
     <a class="btn" id="cal" target="_blank" rel="noopener">Agregar al calendario</a>
     <button class="btn" id="party" type="button">🎉 Festejar</button>
   </div>
+
+  <section class="trailer" aria-labelledby="tt">
+    <h2 id="tt">El tráiler</h2>
+    <div class="screen">
+    <video controls playsinline preload="none" poster="trailer.jpg" width="1120" height="480" aria-label="Tráiler del viaje a Catamarca">
+      <source src="trailer.mp4" type="video/mp4">
+      <a href="trailer.mp4">Ver el tráiler</a>
+    </video>
+    <button id="play" type="button" aria-label="Reproducir el tráiler" hidden></button>
+    </div>
+  </section>
 
   <section class="panel" aria-labelledby="lt">
     <h2 id="lt">Antes de salir <small id="count"></small></h2>
@@ -341,6 +381,17 @@
     } catch {}
   }
   $("party").addEventListener("click", () => { honk(); if (!reduceMotion) confetti(); });
+
+  // ---- Tráiler: portada con botón de play; los controles aparecen al reproducir ----
+  const trailer = document.querySelector(".trailer video");
+  trailer.controls = false;
+  $("play").hidden = false;
+  $("play").addEventListener("click", () => {
+    $("play").hidden = true;
+    trailer.controls = true;
+    trailer.focus({ preventScroll: true });
+    trailer.play().catch(() => {}); // si falla, quedan los controles del navegador
+  });
 
   // ---- Enlace a Google Calendar (sin zona: usa la del calendario de quien lo abre) ----
   $("cal").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
