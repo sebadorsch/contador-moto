@@ -25,21 +25,19 @@
     padding: clamp(20px, 5vw, 48px) 20px 64px;
     overflow-x: hidden;
   }
-  /* Foto de fondo con velo oscuro para que se lea el texto */
-  body::before {
-    content: "";
-    position: fixed; inset: 0; z-index: -1;
-    background:
-      linear-gradient(180deg, rgba(17,18,20,.5) 0%, rgba(17,18,20,.72) 40%, rgba(17,18,20,.4) 100%),
-      url("hero.jpg") 72% center / cover no-repeat;
+  /* Fondo en tres capas: foto (respaldo), video y velo oscuro para que se lea el texto */
+  body::before, body::after, #bg { content: ""; position: fixed; inset: 0; width: 100%; height: 100%; }
+  body::before { z-index: -3; background: url("hero.jpg") 72% center / cover no-repeat; }
+  #bg { z-index: -2; object-fit: cover; opacity: 0; transition: opacity .8s; pointer-events: none; }
+  #bg.on { opacity: 1; }
+  body::after {
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(17,18,20,.5) 0%, rgba(17,18,20,.72) 40%, rgba(17,18,20,.4) 100%);
   }
   /* Pantallas verticales (celular): foto vertical */
   @media (max-aspect-ratio: 1/1) {
-    body::before {
-      background:
-        linear-gradient(180deg, rgba(17,18,20,.35) 0%, rgba(17,18,20,.72) 45%, rgba(17,18,20,.6) 100%),
-        url("hero-mobile.jpg") center / cover no-repeat;
-    }
+    body::before { background: url("hero-mobile.jpg") center / cover no-repeat; }
+    body::after { background: linear-gradient(180deg, rgba(17,18,20,.35) 0%, rgba(17,18,20,.72) 45%, rgba(17,18,20,.6) 100%); }
   }
   main { width: 100%; max-width: 980px; margin: 0 auto; text-align: center; }
   .kicker {
@@ -157,34 +155,8 @@
   }
   .panel h2 small { font-family: "Barlow", sans-serif; font-size: 14px; color: var(--muted); font-weight: 400; }
 
-  /* Tráiler */
-  .trailer { max-width: 760px; margin: clamp(32px, 6vw, 56px) auto 0; text-align: left; }
-  .trailer h2 {
-    font-family: "Barlow Condensed", sans-serif;
-    font-size: 26px;
-    margin-bottom: 10px;
-    text-shadow: 0 1px 10px rgba(0,0,0,.6);
-  }
-  .trailer video {
-    display: block; width: 100%; height: auto; aspect-ratio: 7 / 3;
-    background: #000; border: 1px solid var(--line); border-radius: 14px;
-  }
-  .screen { position: relative; }
-  #play {
-    position: absolute; inset: 0; width: 100%;
-    background: none; border: 0; border-radius: 14px; cursor: pointer;
-  }
-  #play::before, #play::after { content: ""; position: absolute; top: 50%; left: 50%; }
-  #play::before {
-    width: 64px; height: 64px; border-radius: 50%; background: var(--accent);
-    transform: translate(-50%, -50%); box-shadow: 0 2px 16px rgba(0,0,0,.5);
-  }
-  #play::after {
-    border-style: solid; border-width: 12px 0 12px 20px;
-    border-color: transparent transparent transparent #111214;
-    transform: translate(-40%, -50%);
-  }
-  #play:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  /* Etiquetas sobre el video: más claras que --muted para las escenas luminosas */
+  .kicker, .lbl, .trip-labels { color: #dedbd4; text-shadow: 0 1px 6px rgba(0,0,0,.8); }
 
   /* Checklist */
   ul { list-style: none; padding: 0; }
@@ -223,6 +195,7 @@
 </style>
 </head>
 <body>
+<video id="bg" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"></video>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <main id="app">
   <p class="kicker" id="kicker">Faltan para salir</p>
@@ -247,17 +220,6 @@
     <a class="btn" id="cal" target="_blank" rel="noopener">Agregar al calendario</a>
     <button class="btn" id="party" type="button">🎉 Festejar</button>
   </div>
-
-  <section class="trailer" aria-labelledby="tt">
-    <h2 id="tt">El tráiler</h2>
-    <div class="screen">
-    <video controls playsinline preload="none" poster="trailer.jpg" width="1120" height="480" aria-label="Tráiler del viaje a Catamarca">
-      <source src="trailer.mp4" type="video/mp4">
-      <a href="trailer.mp4">Ver el tráiler</a>
-    </video>
-    <button id="play" type="button" aria-label="Reproducir el tráiler" hidden></button>
-    </div>
-  </section>
 
   <section class="panel" aria-labelledby="lt">
     <h2 id="lt">Antes de salir <small id="count"></small></h2>
@@ -382,16 +344,14 @@
   }
   $("party").addEventListener("click", () => { honk(); if (!reduceMotion) confetti(); });
 
-  // ---- Tráiler: portada con botón de play; los controles aparecen al reproducir ----
-  const trailer = document.querySelector(".trailer video");
-  trailer.controls = false;
-  $("play").hidden = false;
-  $("play").addEventListener("click", () => {
-    $("play").hidden = true;
-    trailer.controls = true;
-    trailer.focus({ preventScroll: true });
-    trailer.play().catch(() => {}); // si falla, quedan los controles del navegador
-  });
+  // ---- Video de fondo: si no puede reproducirse, queda la foto ----
+  if (!reduceMotion && !navigator.connection?.saveData) {
+    const bg = $("bg");
+    bg.muted = true;
+    bg.addEventListener("playing", () => bg.classList.add("on"), { once: true });
+    bg.src = "fondo.mp4";
+    bg.play().catch(() => {});
+  }
 
   // ---- Enlace a Google Calendar (sin zona: usa la del calendario de quien lo abre) ----
   $("cal").href = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
